@@ -45,13 +45,13 @@ class MayaCallGuardianService : Service {
             }
             else -> {
                 val notification = notificationManager?.buildServiceNotification(
-                    "Real-time scam protection active."
+                    "Confidence in every conversation."
                 )
                 if (notification != null) {
                     try {
                         startForeground(MayaNotificationManager.NOTIFICATION_ID_SERVICE, notification)
                     } catch (e: Throwable) {
-                        Log.w("MayaService", "Foreground start: ${e.message}")
+                        Log.w("BrioConfidenceService", "Foreground start: ${e.message}")
                     }
                 }
             }
@@ -89,7 +89,7 @@ class MayaCallGuardianService : Service {
                 telephonyCallback = listener
             }
         } catch (e: Throwable) {
-            Log.w("MayaService", "Failed to register telephony listener: ${e.message}")
+            Log.w("BrioConfidenceService", "Failed to register telephony listener: ${e.message}")
         }
     }
 

@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MayaAiApp"
+rootProject.name = "BRIO"
 include(":app")

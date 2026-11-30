@@ -1,176 +1,234 @@
 package com.maya.callguardian.ui.capability
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maya.callguardian.call.integration.CapabilityDetector
-import com.maya.callguardian.call.integration.DeviceCapabilityReport
-import com.maya.callguardian.ui.theme.*
+import com.maya.callguardian.ui.components.LiquidGlassButton
+import com.maya.callguardian.ui.components.LiquidGlassCard
+import com.maya.callguardian.ui.components.LiquidGlassPill
+import com.maya.callguardian.ui.components.MinimalSectionLabel
+import com.maya.callguardian.ui.theme.LocalBrioPalette
 
 @Composable
 fun CapabilityScreen(
     capabilityDetector: CapabilityDetector,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val report: DeviceCapabilityReport = remember { capabilityDetector.detectCapabilities() }
+    val palette = LocalBrioPalette.current
+    var report by remember { mutableStateOf(capabilityDetector.detectCapabilities()) }
     val scrollState = rememberScrollState()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        report = capabilityDetector.detectCapabilities()
+    }
+
+    val missingPermissions = remember(report) {
+        buildList {
+            if (!report.phoneStatePermissionGranted) add(Manifest.permission.READ_PHONE_STATE)
+            if (!report.callLogPermissionGranted) add(Manifest.permission.READ_CALL_LOG)
+            if (!report.contactsPermissionGranted) add(Manifest.permission.READ_CONTACTS)
+            if (!report.audioRecordPermissionGranted) add(Manifest.permission.RECORD_AUDIO)
+            if (!report.notificationPermissionGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NavyDark)
             .verticalScroll(scrollState)
-            .padding(16.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "PLATFORM CAPABILITIES & LIMITATIONS",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-        Text(
-            text = "Hardware diagnostics and Android OS permission boundaries",
-            fontSize = 12.sp,
-            color = TextSecondary
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Platform Constraints Card (Crucial for honest Android engineering!)
-        Card(
+        // Minimal Top Navigation Bar
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurface),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, RiskMediumAmber)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            LiquidGlassPill(
+                accent = palette.skyBlueAccent,
+                onClick = onBack,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowBackIosNew,
+                    contentDescription = "Back",
+                    tint = palette.textPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "CELLULAR CALL AUDIO RESTRICTION",
+                    text = "Back",
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = "Diagnostics",
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RiskMediumAmber
+                    color = palette.textPrimary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = report.cellularAudioCaptureLimitationReason,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Resolution: MAYA provides a full-fidelity 12-stage Simulated Call Mode and a Live Microphone Mode to test and validate speech pipelines safely without violating Android security.",
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = CyanAccent
+                    text = "Hardware audit & OS boundaries",
+                    fontSize = 11.sp,
+                    color = palette.textSecondary
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Device Diagnostics Matrix
-        Card(
+        // Platform Audio Limitation Card
+        LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurface),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+            cornerRadius = 22.dp,
+            accentTint = palette.riskMedium,
+            borderAccent = palette.riskMedium.copy(alpha = 0.65f),
+            contentPadding = PaddingValues(16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "HARDWARE & PERMISSIONS AUDIT",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = VioletLight
-                )
-                Spacer(modifier = Modifier.height(10.dp))
+            MinimalSectionLabel(text = "Cellular Audio Boundary", accent = palette.riskMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = report.cellularAudioCaptureLimitationReason,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = palette.textPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "BRIO provides a full-fidelity Simulated Call Mode and a Live Microphone Mode to inspect speech safely within Android rules.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = palette.skyBlueAccent
+            )
+        }
 
-                CapabilityRow("Android OS Version", "${report.androidVersion} (API ${report.apiLevel})", true)
-                CapabilityRow("Telephony Subsystem", if (report.hasTelephonyHardware) "AVAILABLE" else "EMULATOR / TABLET", report.hasTelephonyHardware)
-                CapabilityRow("Phone State Monitoring", if (report.phoneStatePermissionGranted) "GRANTED" else "NEEDS PERMISSION", report.phoneStatePermissionGranted)
-                CapabilityRow("Caller ID & Call Log", if (report.callLogPermissionGranted) "GRANTED" else "NEEDS PERMISSION", report.callLogPermissionGranted)
-                CapabilityRow("Saved Contacts Access", if (report.contactsPermissionGranted) "GRANTED" else "NEEDS PERMISSION", report.contactsPermissionGranted)
-                CapabilityRow("Microphone Testing Access", if (report.audioRecordPermissionGranted) "GRANTED" else "NEEDS PERMISSION", report.audioRecordPermissionGranted)
-                CapabilityRow("Speech Recognizer Service", if (report.speechRecognitionAvailable) "ACTIVE" else "UNAVAILABLE", report.speechRecognitionAvailable)
+        // Hardware & Permissions Card
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 22.dp,
+            accentTint = palette.purpleAccent,
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            MinimalSectionLabel(text = "Hardware & Permissions", accent = palette.purpleAccent)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            CapabilityRow("Android OS", "${report.androidVersion} (API ${report.apiLevel})", true)
+            CapabilityRow("Telephony", if (report.hasTelephonyHardware) "Available" else "Emulator / Tablet", report.hasTelephonyHardware)
+            CapabilityRow("Phone State", if (report.phoneStatePermissionGranted) "Granted" else "Needs Access", report.phoneStatePermissionGranted)
+            CapabilityRow("Caller ID & Logs", if (report.callLogPermissionGranted) "Granted" else "Needs Access", report.callLogPermissionGranted)
+            CapabilityRow("Saved Contacts", if (report.contactsPermissionGranted) "Granted" else "Needs Access", report.contactsPermissionGranted)
+            CapabilityRow("Live Microphone", if (report.audioRecordPermissionGranted) "Granted" else "Needs Access", report.audioRecordPermissionGranted)
+            CapabilityRow("Notifications", if (report.notificationPermissionGranted) "Granted" else "Needs Access", report.notificationPermissionGranted)
+            CapabilityRow("Speech Recognizer", if (report.speechRecognitionAvailable) "Active" else "Unavailable", report.speechRecognitionAvailable)
+
+            if (missingPermissions.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                LiquidGlassButton(
+                    text = "Grant Missing Permissions (${missingPermissions.size})",
+                    onClick = { permissionLauncher.launch(missingPermissions.toTypedArray()) },
+                    accent = palette.purpleAccent,
+                    secondaryAccent = palette.skyBlueAccent,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Feature Matrix Card
-        Card(
+        // Feature Capability Matrix Card
+        LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurfaceElevated),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+            cornerRadius = 22.dp,
+            elevated = true,
+            accentTint = palette.oliveAccent,
+            contentPadding = PaddingValues(16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "FEATURE CAPABILITY MATRIX",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyanAccent
-                )
-                Spacer(modifier = Modifier.height(10.dp))
+            MinimalSectionLabel(text = "Feature Matrix", accent = palette.oliveAccent)
+            Spacer(modifier = Modifier.height(10.dp))
 
-                MatrixItem("Deterministic Risk Engine (0-100)", "Fully Implemented (On-Device)", true)
-                MatrixItem("Rule-Based Scam Detector (EN/HI)", "Fully Implemented (On-Device)", true)
-                MatrixItem("Deterministic Policy Shield", "Fully Implemented (Immutable)", true)
-                MatrixItem("12-Step Deterministic Simulation", "Fully Implemented (Interactive)", true)
-                MatrixItem("Room Database & Deletion Control", "Fully Implemented (Local Storage)", true)
-                MatrixItem("Concurrent Agent Feedback Loop", "Fully Implemented (Coroutines/Flow)", true)
-                MatrixItem("Gemma Conversation Agent", "Fallback Intent Analyzer (Weights Optional)", true)
-                MatrixItem("Voice Clone / Deepfake Analysis", "Unavailable (Awaiting Certified Model)", false)
-            }
+            MatrixItem("Deterministic Risk Engine (0–100)", "On-device scoring", true)
+            MatrixItem("Rule-Based Scam Detector (EN/HI)", "On-device heuristics", true)
+            MatrixItem("Immutable Security Policy Shield", "Zero credential override", true)
+            MatrixItem("Simulated Call Demo", "Interactive progression", true)
+            MatrixItem("Room Logs & Deletion Controls", "Local encrypted storage", true)
+            MatrixItem("Concurrent Agent Feedback Loop", "Coroutines & StateFlow", true)
+            MatrixItem("Gemma Conversation Agent", "Fallback semantic analyzer", true)
+            MatrixItem("Voice Clone / Deepfake Check", "Awaiting certified model", false)
         }
     }
 }
 
 @Composable
 private fun CapabilityRow(title: String, status: String, isOk: Boolean) {
+    val palette = LocalBrioPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = title, fontSize = 12.sp, color = TextPrimary)
-        Text(
-            text = status,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isOk) RiskLowGreen else RiskMediumAmber
-        )
+        Text(text = title, fontSize = 12.sp, color = palette.textPrimary)
+        LiquidGlassPill(
+            accent = if (isOk) palette.oliveAccent else palette.riskMedium,
+            filled = true,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = status,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isOk) palette.oliveAccent else palette.riskMedium
+            )
+        }
     }
 }
 
 @Composable
 private fun MatrixItem(title: String, status: String, isImplemented: Boolean) {
-    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+    val palette = LocalBrioPalette.current
+    Column(modifier = Modifier.padding(vertical = 5.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
             Text(
                 text = if (isImplemented) "READY" else "RESTRICTED",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isImplemented) RiskLowGreen else RiskHighOrange
+                color = if (isImplemented) palette.oliveAccent else palette.pinkAccent
             )
         }
-        Text(text = status, fontSize = 11.sp, color = TextSecondary)
+        Text(text = status, fontSize = 11.sp, color = palette.textSecondary)
     }
 }

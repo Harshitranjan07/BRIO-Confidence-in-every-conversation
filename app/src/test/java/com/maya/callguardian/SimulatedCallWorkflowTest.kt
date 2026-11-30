@@ -59,5 +59,21 @@ class SimulatedCallWorkflowTest {
         // End call
         sessionManager.endCallSync()
         assertEquals(CallState.DISCONNECTED, sessionManager.sessionState.value.callState)
+
+        // Calling endCallSync again when already DISCONNECTED should safely no-op
+        sessionManager.endCallSync()
+        assertEquals(CallState.DISCONNECTED, sessionManager.sessionState.value.callState)
+    }
+
+    @Test
+    fun testStepSimulationAndStatusNotice() = runBlocking {
+        val sessionManager = SessionManager()
+        // Without SpeechRecognitionEngine injected, startSpeechRecognition sets an honest notice instead of hanging in transcribing state
+        sessionManager.startSpeechRecognition()
+        assertFalse(sessionManager.sessionState.value.agentExecutionState.isTranscribing)
+        assertNotNull(sessionManager.statusNotice.value)
+
+        sessionManager.clearStatusNotice()
+        assertNull(sessionManager.statusNotice.value)
     }
 }

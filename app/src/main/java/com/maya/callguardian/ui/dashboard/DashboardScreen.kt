@@ -1,115 +1,129 @@
 package com.maya.callguardian.ui.dashboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maya.callguardian.domain.models.CallState
-import com.maya.callguardian.domain.models.OperationMode
-import com.maya.callguardian.domain.models.RiskLevel
+import com.maya.callguardian.domain.models.ThemeMode
 import com.maya.callguardian.runtime.session_manager.SessionManager
-import com.maya.callguardian.ui.components.RiskMeter
-import com.maya.callguardian.ui.components.SecurityBanner
-import com.maya.callguardian.ui.theme.*
+import com.maya.callguardian.ui.components.*
+import com.maya.callguardian.ui.theme.LocalBrioPalette
 
 @Composable
 fun DashboardScreen(
     sessionManager: SessionManager,
+    currentThemeMode: ThemeMode,
+    onCycleTheme: () -> Unit,
     onNavigateToLiveCall: () -> Unit,
     onNavigateToThreatDetails: () -> Unit,
     onNavigateToCapabilities: () -> Unit,
+    bottomInsetPadding: Dp = 90.dp,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalBrioPalette.current
     val state by sessionManager.sessionState.collectAsState()
     val scrollState = rememberScrollState()
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NavyDark)
             .verticalScroll(scrollState)
-            .padding(16.dp)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(bottom = bottomInsetPadding + 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Top Header: Logo & Status
+        // Minimal Brand Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(NavySurfaceElevated, RoundedCornerShape(12.dp))
-                        .border(1.dp, VioletAccent, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = "MAYA Shield",
-                        tint = CyanAccent,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                BrioLogoMark(size = 42.dp, animated = false)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "MAYA",
+                        text = "BRIO",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = palette.textPrimary,
+                        letterSpacing = (-0.3).sp
                     )
                     Text(
-                        text = "AI Call Guardian",
+                        text = "Confidence in every conversation",
                         fontSize = 11.sp,
-                        color = TextSecondary
+                        color = palette.textSecondary
                     )
                 }
             }
 
-            // Protection Active Chip
-            Box(
-                modifier = Modifier
-                    .background(RiskLowGreen.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                    .border(1.dp, RiskLowGreen, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val themeIcon = when (currentThemeMode) {
+                    ThemeMode.SYSTEM -> Icons.Rounded.AutoAwesome
+                    ThemeMode.OLED_DARK -> Icons.Rounded.DarkMode
+                    ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                }
+                LiquidGlassPill(
+                    accent = palette.purpleAccent,
+                    onClick = onCycleTheme,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = themeIcon,
+                        contentDescription = "Theme: ${currentThemeMode.label}",
+                        tint = palette.purpleAccent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                LiquidGlassPill(
+                    accent = palette.oliveAccent,
+                    filled = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
-                            .background(RiskLowGreen)
+                            .background(palette.oliveAccent)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "ACTIVE",
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = RiskLowGreen
+                        letterSpacing = 0.6.sp,
+                        color = palette.oliveAccent
                     )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
 
         // Security Status Banner
         SecurityBanner(
@@ -119,114 +133,129 @@ fun DashboardScreen(
             } else null
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Active Session or Ready Card
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateToLiveCall() },
-            colors = CardDefaults.cardColors(containerColor = NavySurface),
-            shape = RoundedCornerShape(16.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+        // Hero Confidence & Risk Glass Card
+        val isLive = state.callState == CallState.ACTIVE || state.callState == CallState.RINGING
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 26.dp,
+            elevated = true,
+            accentTint = if (isLive) palette.skyBlueAccent else palette.purpleAccent,
+            contentPadding = PaddingValues(18.dp),
+            onClick = onNavigateToLiveCall
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                LiquidGlassPill(
+                    accent = if (isLive) palette.skyBlueAccent else palette.oliveAccent,
+                    filled = isLive,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    val isLiveCall = state.callState == CallState.ACTIVE || state.callState == CallState.RINGING
                     Text(
                         text = when (state.callState) {
-                            CallState.RINGING -> "📞 INCOMING CALL RINGING"
-                            CallState.ACTIVE -> "ACTIVE CALL IN PROGRESS"
-                            else -> "STANDBY MONITORING"
+                            CallState.RINGING -> "Incoming Call"
+                            CallState.ACTIVE -> "Live Guard Active"
+                            else -> "Standby Monitor"
                         },
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isLiveCall) CyanAccent else TextSecondary
-                    )
-                    Text(
-                        text = state.operationMode.name.replace("_", " "),
-                        fontSize = 10.sp,
-                        color = VioletLight
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isLive) palette.skyBlueAccent else palette.textSecondary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = state.operationMode.name.replace("_", " ").lowercase()
+                        .replaceFirstChar { it.uppercase() },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.purpleAccent
+                )
+            }
 
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
                 RiskMeter(
                     score = state.riskAssessment.score,
                     level = state.riskAssessment.level,
-                    size = 150
+                    size = 166
                 )
+            }
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = state.riskAssessment.primaryThreat,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = palette.textPrimary
                 )
 
-                val isLive = state.callState == CallState.ACTIVE || state.callState == CallState.RINGING
                 if (isLive) {
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Caller: ${state.callerInfo.displayName} (${state.callerInfo.formattedNumber.ifBlank { state.callerInfo.phoneNumber }})",
+                        text = "${state.callerInfo.displayName} • ${state.callerInfo.formattedNumber.ifBlank { state.callerInfo.phoneNumber }}",
                         fontSize = 12.sp,
-                        color = TextSecondary
+                        color = palette.textSecondary
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
+                    Spacer(modifier = Modifier.height(14.dp))
+                    LiquidGlassButton(
+                        text = "Open Live Guard",
                         onClick = onNavigateToLiveCall,
-                        colors = ButtonDefaults.buttonColors(containerColor = VioletAccent),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Open Live Guardian Screen")
-                    }
+                        accent = palette.purpleAccent,
+                        secondaryAccent = palette.skyBlueAccent,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.PhoneInTalk,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Tap to open live speech & call protection",
+                        fontSize = 12.sp,
+                        color = palette.textTertiary
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        MinimalSectionLabel(text = "Quick Actions")
 
-        // Action Grid: Launch Demonstration / Controls
-        Text(
-            text = "PROTECTIVE ACTIONS & TEST MODES",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextSecondary
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
+        // Minimal 2x2 Accent-Harmonized Action Tiles
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ActionTile(
-                title = "Simulated Call",
-                subtitle = "12-Step Scenario",
-                icon = Icons.Default.PlayArrow,
-                accentColor = CyanAccent,
+            MinimalGlassActionTile(
+                title = "Simulate Call",
+                subtitle = "Auto demo flow",
+                icon = Icons.Rounded.PlayArrow,
+                accentColor = palette.skyBlueAccent,
                 modifier = Modifier.weight(1f),
                 onClick = {
                     sessionManager.startSimulation(autoAdvance = true)
                     onNavigateToLiveCall()
                 }
             )
-
-            ActionTile(
-                title = "Step Scenario",
-                subtitle = "Manual Testing",
-                icon = Icons.Default.SkipNext,
-                accentColor = VioletLight,
+            MinimalGlassActionTile(
+                title = "Step Demo",
+                subtitle = "Manual stages",
+                icon = Icons.Rounded.SkipNext,
+                accentColor = palette.purpleAccent,
                 modifier = Modifier.weight(1f),
                 onClick = {
                     sessionManager.stepSimulation()
@@ -235,26 +264,23 @@ fun DashboardScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ActionTile(
-                title = "Threat Details",
-                subtitle = "Evidence & Rules",
-                icon = Icons.Default.Warning,
-                accentColor = RiskHighOrange,
+            MinimalGlassActionTile(
+                title = "Threat Intel",
+                subtitle = "Signals & proof",
+                icon = Icons.Rounded.Shield,
+                accentColor = palette.pinkAccent,
                 modifier = Modifier.weight(1f),
                 onClick = onNavigateToThreatDetails
             )
-
-            ActionTile(
-                title = "Capabilities",
-                subtitle = "Device & Audio Matrix",
-                icon = Icons.Default.Info,
-                accentColor = TextSecondary,
+            MinimalGlassActionTile(
+                title = "Diagnostics",
+                subtitle = "Device & audio",
+                icon = Icons.Rounded.VerifiedUser,
+                accentColor = palette.oliveAccent,
                 modifier = Modifier.weight(1f),
                 onClick = onNavigateToCapabilities
             )
@@ -263,39 +289,48 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun ActionTile(
+private fun MinimalGlassActionTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    accentColor: androidx.compose.ui.graphics.Color,
+    accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = NavySurface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+    val palette = LocalBrioPalette.current
+
+    LiquidGlassCard(
+        modifier = modifier,
+        cornerRadius = 20.dp,
+        accentTint = accentColor,
+        contentPadding = PaddingValues(15.dp),
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(accentColor.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
                 tint = accentColor,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-            Text(
-                text = subtitle,
-                fontSize = 11.sp,
-                color = TextSecondary
+                modifier = Modifier.size(20.dp)
             )
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textPrimary
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = subtitle,
+            fontSize = 11.sp,
+            color = palette.textSecondary
+        )
     }
 }

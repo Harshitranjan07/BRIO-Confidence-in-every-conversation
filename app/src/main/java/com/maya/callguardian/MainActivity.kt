@@ -7,15 +7,20 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import com.maya.callguardian.ui.navigation.MayaNavGraph
+import com.maya.callguardian.call.service.MayaCallGuardianService
+import com.maya.callguardian.domain.models.ThemeMode
+import com.maya.callguardian.ui.components.LiquidGlassBackdrop
+import com.maya.callguardian.ui.navigation.BrioNavGraph
 import com.maya.callguardian.ui.navigation.Screen
-import com.maya.callguardian.ui.theme.MayaTheme
-import com.maya.callguardian.ui.theme.NavyDark
+import com.maya.callguardian.ui.theme.BrioTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
@@ -30,18 +35,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         val app = application as MayaApplication
 
-        // Request permissions safely with platform awareness
         requestPlatformPermissions()
 
-        // Start ongoing call guardian service to prevent OS process killing
         try {
-            val serviceIntent = Intent(this, com.maya.callguardian.call.service.MayaCallGuardianService::class.java).apply {
-                action = com.maya.callguardian.call.service.MayaCallGuardianService.ACTION_START
+            val serviceIntent = Intent(this, MayaCallGuardianService::class.java).apply {
+                action = MayaCallGuardianService.ACTION_START
             }
-            androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent)
+            ContextCompat.startForegroundService(this, serviceIntent)
         } catch (e: Throwable) {
             // Service start deferred
         }
@@ -53,13 +57,14 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MayaTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = NavyDark
-                ) {
-                    MayaNavGraph(
+            val themeMode by app.settingsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+
+            BrioTheme(themeMode = themeMode) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LiquidGlassBackdrop()
+                    BrioNavGraph(
                         app = app,
+                        currentThemeMode = themeMode,
                         initialRoute = initialRoute,
                         targetRoute = targetRoute
                     )

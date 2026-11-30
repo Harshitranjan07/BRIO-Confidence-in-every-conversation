@@ -14,8 +14,8 @@ import com.maya.callguardian.domain.models.RiskLevel
 class MayaNotificationManager(private val context: Context) {
 
     companion object {
-        const val CHANNEL_SCAM_ALERTS = "channel_maya_scam_alerts"
-        const val CHANNEL_SERVICE = "channel_maya_service"
+        const val CHANNEL_SCAM_ALERTS = "channel_brio_scam_alerts"
+        const val CHANNEL_SERVICE = "channel_brio_service"
         const val NOTIFICATION_ID_ALERT = 1001
         const val NOTIFICATION_ID_SERVICE = 1002
         const val NOTIFICATION_ID_INCOMING = 1003
@@ -42,10 +42,10 @@ class MayaNotificationManager(private val context: Context) {
 
             val serviceChannel = NotificationChannel(
                 CHANNEL_SERVICE,
-                "Call Guardian Service",
+                "BRIO Service",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Ongoing notification displayed while MAYA is actively guarding calls."
+                description = "Ongoing notification displayed while BRIO is actively guarding calls."
             }
 
             notificationManager.createNotificationChannel(alertChannel)
@@ -55,7 +55,7 @@ class MayaNotificationManager(private val context: Context) {
 
     /**
      * Shows a heads-up incoming call alert banner when a real call is ringing.
-     * Allows user to immediately open MAYA Live Guardian over the dialer.
+     * Allows user to immediately open BRIO Live Guardian over the dialer.
      */
     fun showIncomingCallGuardianAlert(
         callerNumber: String,
@@ -75,15 +75,15 @@ class MayaNotificationManager(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "🛡️ MAYA Call Guardian: $displayName"
+        val title = "BRIO: $displayName"
         val subtitle = if (riskScore > 0) {
-            "Risk Score: $riskScore/100 (${riskLevel.label}) • Tap to open Live Guardian"
+            "Risk Score: $riskScore/100 (${riskLevel.label}) • Tap to open BRIO"
         } else {
-            "$callerNumber • Live Scam Protection Active (Tap to view)"
+            "$callerNumber • Confidence in every conversation (Tap to view)"
         }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_SCAM_ALERTS)
-            .setSmallIcon(R.drawable.ic_maya_logo)
+            .setSmallIcon(R.drawable.ic_brio_notification)
             .setContentTitle(title)
             .setContentText(subtitle)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -91,7 +91,7 @@ class MayaNotificationManager(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .addAction(R.drawable.ic_maya_logo, "Open Guardian", pendingIntent)
+            .addAction(R.drawable.ic_brio_notification, "Open Guard", pendingIntent)
 
         notificationManager.notify(NOTIFICATION_ID_INCOMING, builder.build())
     }
@@ -120,29 +120,29 @@ class MayaNotificationManager(private val context: Context) {
         )
 
         val title = when (riskLevel) {
-            RiskLevel.CRITICAL -> "⚠️ Critical Call Risk (Score: $score/100)"
-            RiskLevel.HIGH -> "⚠️ High Risk Call Alert (Score: $score/100)"
-            RiskLevel.MEDIUM -> "Caution: Suspicious Call Activity (Score: $score/100)"
-            else -> "Call Guardian Update"
+            RiskLevel.CRITICAL -> "BRIO • Critical Risk ($score/100)"
+            RiskLevel.HIGH -> "BRIO • High Risk Alert ($score/100)"
+            RiskLevel.MEDIUM -> "BRIO • Suspicious Activity ($score/100)"
+            else -> "BRIO Update"
         }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_SCAM_ALERTS)
-            .setSmallIcon(R.drawable.ic_maya_logo)
+            .setSmallIcon(R.drawable.ic_brio_notification)
             .setContentTitle(title)
             .setContentText(threatReason)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .addAction(R.drawable.ic_maya_logo, "View Warning", pendingIntent)
+            .addAction(R.drawable.ic_brio_notification, "View Warning", pendingIntent)
 
         notificationManager.notify(NOTIFICATION_ID_ALERT, builder.build())
     }
 
     fun buildServiceNotification(contentText: String) =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
-            .setSmallIcon(R.drawable.ic_maya_logo)
-            .setContentTitle("MAYA Call Guardian")
+            .setSmallIcon(R.drawable.ic_brio_notification)
+            .setContentTitle("BRIO")
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)

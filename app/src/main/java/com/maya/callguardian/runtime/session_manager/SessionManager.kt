@@ -15,12 +15,23 @@ import com.maya.callguardian.notifications.MayaNotificationManager
 import com.maya.callguardian.runtime.shared_state.CallSessionStateStore
 import com.maya.callguardian.testing.simulated_calls.SimulatedCallScenario
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+
+data class SimulationStatus(
+    val isAutoRunning: Boolean = false,
+    val isPaused: Boolean = false,
+    val completedSteps: Int = 0,
+    val totalSteps: Int = SimulatedCallScenario.steps.size
+) {
+    val isCompleted: Boolean get() = completedSteps >= totalSteps
+}
 
 /**
  * Orchestrates call sessions, concurrent AI agents, the continuous feedback loop,
- * persistence, and notification dispatching.
+ * persistence, and notification dispatching for BRIO Confidence.
  */
 class SessionManager(
     val stateStore: CallSessionStateStore = CallSessionStateStore(),
@@ -37,19 +48,37 @@ class SessionManager(
 
     val sessionState: StateFlow<CallSessionState> = stateStore.state
 
+    private val _simulationStatus = MutableStateFlow(SimulationStatus())
+    val simulationStatus: StateFlow<SimulationStatus> = _simulationStatus.asStateFlow()
+
+    private val _statusNotice = MutableStateFlow<String?>(null)
+    val statusNotice: StateFlow<String?> = _statusNotice.asStateFlow()
+
     // Simulation state
     private var simulationJob: Job? = null
     private var currentSimStepIndex: Int = 0
     private var isSimPaused: Boolean = false
     private var isListeningToSpeech: Boolean = false
 
+    fun clearStatusNotice() {
+        _statusNotice.value = null
+    }
+
     /**
      * Starts a simulated call demonstration.
      */
     fun startSimulation(autoAdvance: Boolean = true) {
         stopSimulation()
+        stopSpeechRecognition()
+        _statusNotice.value = null
         currentSimStepIndex = 0
         isSimPaused = false
+        _simulationStatus.value = SimulationStatus(
+            isAutoRunning = autoAdvance,
+            isPaused = false,
+            completedSteps = 0,
+            totalSteps = SimulatedCallScenario.steps.size
+        )
 
         coroutineScope.launch {
             startSimulationInternal()
@@ -77,7 +106,6 @@ class SessionManager(
             )
         )
 
-        // Evaluate caller intelligence
         val intelResult = callerIntelligenceEngine.analyze(
             rawNumber = caller.phoneNumber,
             isSavedContact = false
@@ -92,19 +120,46 @@ class SessionManager(
                     val step = SimulatedCallScenario.steps[currentSimStepIndex]
                     processTranscriptEvent(step.transcript)
                     currentSimStepIndex++
+                    _simulationStatus.value = _simulationStatus.value.copy(
+                        completedSteps = currentSimStepIndex,
+                        isAutoRunning = currentSimStepIndex < SimulatedCallScenario.steps.size
+                    )
                 }
-                delay(3500) // Delay between conversational dialogue turns for live observation
+                if (currentSimStepIndex < SimulatedCallScenario.steps.size) {
+                    delay(3200)
+                }
             }
+            _simulationStatus.value = _simulationStatus.value.copy(isAutoRunning = false)
         }
     }
 
     /**
-     * Advances single step in simulation mode (for interactive manual stepping).
+     * Advances a single step in simulation mode (or initializes & executes step 1 when idle).
      */
     fun stepSimulation() {
-        if (sessionState.value.callState != CallState.ACTIVE) {
-            startSimulation(autoAdvance = false)
+        _statusNotice.value = null
+        val currentState = sessionState.value
+        if (currentState.callState != CallState.ACTIVE || currentState.operationMode != OperationMode.SIMULATED_DEMO) {
+            stopSimulation()
+            stopSpeechRecognition()
+            currentSimStepIndex = 0
+            isSimPaused = false
+            _simulationStatus.value = SimulationStatus(isAutoRunning = false, isPaused = false, completedSteps = 0)
+            coroutineScope.launch {
+                startSimulationInternal()
+                val firstStep = SimulatedCallScenario.steps.firstOrNull()
+                if (firstStep != null) {
+                    processTranscriptEvent(firstStep.transcript)
+                    currentSimStepIndex = 1
+                    _simulationStatus.value = _simulationStatus.value.copy(completedSteps = 1)
+                }
+            }
             return
+        }
+
+        // If auto-simulation is paused or running, stepping manually pauses auto-advance cleanly
+        if (_simulationStatus.value.isAutoRunning && !isSimPaused) {
+            pauseSimulation()
         }
 
         if (currentSimStepIndex < SimulatedCallScenario.steps.size) {
@@ -112,20 +167,35 @@ class SessionManager(
             coroutineScope.launch {
                 processTranscriptEvent(step.transcript)
                 currentSimStepIndex++
+                _simulationStatus.value = _simulationStatus.value.copy(
+                    completedSteps = currentSimStepIndex,
+                    isAutoRunning = false
+                )
             }
         }
     }
 
     fun pauseSimulation() {
         isSimPaused = true
+        _simulationStatus.value = _simulationStatus.value.copy(isPaused = true)
     }
 
     fun resumeSimulation() {
         isSimPaused = false
+        _simulationStatus.value = _simulationStatus.value.copy(isPaused = false)
+        if (simulationJob?.isActive != true && currentSimStepIndex < SimulatedCallScenario.steps.size) {
+            _simulationStatus.value = _simulationStatus.value.copy(isAutoRunning = true)
+            runAutomatedSimulation()
+        }
     }
 
     fun resetSimulation() {
         stopSimulation()
+        stopSpeechRecognition()
+        currentSimStepIndex = 0
+        isSimPaused = false
+        _statusNotice.value = null
+        _simulationStatus.value = SimulationStatus()
         coroutineScope.launch {
             stateStore.reduce(SessionEvent.ResetSession)
         }
@@ -134,6 +204,7 @@ class SessionManager(
     fun stopSimulation() {
         simulationJob?.cancel()
         simulationJob = null
+        _simulationStatus.value = _simulationStatus.value.copy(isAutoRunning = false, isPaused = false)
     }
 
     /**
@@ -146,6 +217,7 @@ class SessionManager(
     ) {
         stopSimulation()
         stopSpeechRecognition()
+        _statusNotice.value = null
 
         coroutineScope.launch {
             val sessionId = "real_" + System.currentTimeMillis()
@@ -167,7 +239,6 @@ class SessionManager(
                 )
             )
 
-            // Evaluate caller intelligence
             val intelResult = callerIntelligenceEngine.analyze(
                 rawNumber = rawNumber,
                 isSavedContact = isContact,
@@ -182,7 +253,12 @@ class SessionManager(
      */
     fun onCallConnected() {
         if (sessionState.value.operationMode == OperationMode.REAL_CALL_MONITOR) {
-            startSpeechRecognition()
+            coroutineScope.launch {
+                val audioEnabled = settingsRepository?.isAudioInspectionEnabled?.first() ?: true
+                if (audioEnabled) {
+                    startSpeechRecognition()
+                }
+            }
         }
     }
 
@@ -190,19 +266,30 @@ class SessionManager(
      * Activates live speech recognition (microphone / speakerphone stream).
      */
     fun startSpeechRecognition() {
-        if (isListeningToSpeech || speechRecognitionEngine == null) return
+        if (isListeningToSpeech) return
+        val engine = speechRecognitionEngine
+        if (engine == null || !engine.isSupportedOnDevice) {
+            _statusNotice.value = "Speech recognition service is unavailable on this device. Use manual text or preset phrases below."
+            return
+        }
+
+        _statusNotice.value = null
         isListeningToSpeech = true
 
         coroutineScope.launch {
             stateStore.reduce(
                 SessionEvent.AgentStatusChanged(isTranscribing = true)
             )
-            speechRecognitionEngine.startListening(
+            engine.startListening(
                 onTranscriptChunk = { transcript ->
                     processTranscriptEvent(transcript)
                 },
-                onError = { _ ->
-                    // Recoverable error handled by engine
+                onError = { errorMsg ->
+                    isListeningToSpeech = false
+                    coroutineScope.launch {
+                        stateStore.reduce(SessionEvent.AgentStatusChanged(isTranscribing = false))
+                        _statusNotice.value = errorMsg
+                    }
                 }
             )
         }
@@ -228,7 +315,15 @@ class SessionManager(
     fun startMicrophoneSession() {
         stopSimulation()
         stopSpeechRecognition()
+        _statusNotice.value = null
+
         coroutineScope.launch {
+            val audioEnabled = settingsRepository?.isAudioInspectionEnabled?.first() ?: true
+            if (!audioEnabled) {
+                _statusNotice.value = "Speech-to-text inspection is disabled in Settings."
+                return@launch
+            }
+
             val sessionId = "mic_" + System.currentTimeMillis()
             val caller = CallerInfo(
                 phoneNumber = "Mic Live Input",
@@ -253,6 +348,8 @@ class SessionManager(
      * Injects a spoken or reported dialogue turn directly into the AI analysis pipeline.
      */
     fun injectTranscript(text: String, speaker: Speaker = Speaker.CALLER) {
+        if (text.isBlank()) return
+        _statusNotice.value = null
         coroutineScope.launch {
             if (sessionState.value.callState != CallState.ACTIVE) {
                 stopSimulation()
@@ -281,7 +378,7 @@ class SessionManager(
             processTranscriptEvent(
                 TranscriptEvent(
                     speaker = speaker,
-                    text = text,
+                    text = text.trim(),
                     timestampMs = System.currentTimeMillis(),
                     isFinal = true
                 )
@@ -293,13 +390,11 @@ class SessionManager(
      * Ingests a new transcript chunk and executes the concurrent feedback loop.
      */
     suspend fun processTranscriptEvent(transcript: TranscriptEvent) {
-        // 1. Add transcript to session
         stateStore.reduce(SessionEvent.TranscriptChunkReceived(transcript))
 
         val current = sessionState.value
         val transcripts = current.transcriptEvents
 
-        // 2. Concurrently trigger Scam Detection and Conversation Agent
         executeConcurrentFeedbackPipeline(transcripts)
     }
 
@@ -318,7 +413,6 @@ class SessionManager(
             )
         )
 
-        // Step A: Run Scam Detection and Conversation Agent concurrently
         val scamDeferred = coroutineScope.async {
             scamDetectionEngine.evaluate(
                 transcripts = transcripts,
@@ -339,13 +433,11 @@ class SessionManager(
         val scamResult = scamDeferred.await()
         val convObservation = conversationDeferred.await()
 
-        // Step B: Feedback Loop - Update scam detector with latest observation
         val feedbackScamResult = scamDetectionEngine.evaluate(
             transcripts = transcripts,
             observation = convObservation
         )
 
-        // Step C: Atomically update state store with sequence checks
         stateStore.reduce(
             SessionEvent.ConversationObservationProduced(
                 observation = convObservation,
@@ -360,9 +452,9 @@ class SessionManager(
             )
         )
 
-        // Step D: Trigger notifications if risk has reached medium or higher
         val updatedRisk = sessionState.value.riskAssessment
-        if (updatedRisk.level != RiskLevel.LOW) {
+        val threshold = settingsRepository?.sensitivityThreshold?.first() ?: 60
+        if (updatedRisk.score >= threshold && updatedRisk.level != RiskLevel.LOW) {
             val shouldNotify = settingsRepository?.isNotificationsEnabled?.first() ?: true
             if (shouldNotify) {
                 notificationManager?.showRiskAlert(
@@ -380,6 +472,12 @@ class SessionManager(
     suspend fun endCallSync() {
         stopSimulation()
         stopSpeechRecognition()
+
+        val currentState = sessionState.value
+        if (currentState.callState == CallState.IDLE || currentState.callState == CallState.DISCONNECTED) {
+            return
+        }
+
         stateStore.reduce(SessionEvent.CallEnded())
         val finalSession = sessionState.value
 
@@ -396,7 +494,7 @@ class SessionManager(
     }
 
     /**
-     * User intervention button ("Take Over" / "I'm Safe").
+     * User intervention button ("Take Over" / "Dismiss").
      */
     fun userIntervene(action: String) {
         coroutineScope.launch {

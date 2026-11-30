@@ -132,3 +132,12 @@ enum class ModelStatus {
     FAILED,
     FALLBACK_ACTIVE
 }
+
+/**
+ * User-selectable appearance mode. Dark mode renders in pure OLED Black.
+ */
+enum class ThemeMode(val label: String) {
+    SYSTEM("Auto"),
+    OLED_DARK("OLED Black"),
+    LIGHT("Light Glass")
+}

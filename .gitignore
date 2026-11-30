@@ -9,5 +9,6 @@ captures
 .externalNativeBuild
 .cxx
 *.apk
+!BRIO-v1.0.0.apk
 *.aab
 .kotlin

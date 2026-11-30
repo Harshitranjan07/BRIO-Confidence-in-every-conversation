@@ -1,30 +1,35 @@
 package com.maya.callguardian.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maya.callguardian.ai.model_registry.ModelRegistry
 import com.maya.callguardian.data.preferences.SettingsRepository
 import com.maya.callguardian.domain.models.ModelStatus
-import com.maya.callguardian.ui.theme.*
+import com.maya.callguardian.domain.models.ThemeMode
+import com.maya.callguardian.ui.components.LiquidGlassCard
+import com.maya.callguardian.ui.components.LiquidGlassPill
+import com.maya.callguardian.ui.components.MinimalSectionLabel
+import com.maya.callguardian.ui.theme.LocalBrioPalette
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     settingsRepository: SettingsRepository,
     modelRegistry: ModelRegistry,
+    bottomInsetPadding: Dp = 90.dp,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalBrioPalette.current
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
@@ -32,165 +37,248 @@ fun SettingsScreen(
     val historyRetention by settingsRepository.isHistoryRetentionEnabled.collectAsState(initial = true)
     val notifications by settingsRepository.isNotificationsEnabled.collectAsState(initial = true)
     val audioInspection by settingsRepository.isAudioInspectionEnabled.collectAsState(initial = true)
+    val sensitivityThreshold by settingsRepository.sensitivityThreshold.collectAsState(initial = 60)
+    val themeMode by settingsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
 
     val models = remember { modelRegistry.getRegisteredModels() }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NavyDark)
             .verticalScroll(scrollState)
-            .padding(16.dp)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(bottom = bottomInsetPadding + 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "SETTINGS & PRIVACY SAFEGUARDS",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-        Text(
-            text = "MAYA security architecture and on-device privacy preferences",
-            fontSize = 12.sp,
-            color = TextSecondary
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Privacy Controls Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurface),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "DATA PRIVACY & LOCAL PROCESSING",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyanAccent
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                SettingToggleRow(
-                    title = "Strict Local-Only Processing",
-                    subtitle = "All transcription, heuristics, and semantic checks remain strictly on this device.",
-                    checked = localOnly,
-                    onCheckedChange = { coroutineScope.launch { settingsRepository.setLocalOnlyProcessing(it) } }
-                )
-
-                HorizontalDivider(color = NavyBorder, modifier = Modifier.padding(vertical = 12.dp))
-
-                SettingToggleRow(
-                    title = "Retain Call History Locally",
-                    subtitle = "Save call risk scores and identified scam signals in local Room database.",
-                    checked = historyRetention,
-                    onCheckedChange = { coroutineScope.launch { settingsRepository.setHistoryRetentionEnabled(it) } }
-                )
-
-                HorizontalDivider(color = NavyBorder, modifier = Modifier.padding(vertical = 12.dp))
-
-                SettingToggleRow(
-                    title = "High-Priority Threat Alerts",
-                    subtitle = "Receive notifications when caller behavior crosses MEDIUM or HIGH thresholds.",
-                    checked = notifications,
-                    onCheckedChange = { coroutineScope.launch { settingsRepository.setNotificationsEnabled(it) } }
-                )
-
-                HorizontalDivider(color = NavyBorder, modifier = Modifier.padding(vertical = 12.dp))
-
-                SettingToggleRow(
-                    title = "Speech-To-Text Audio Inspection",
-                    subtitle = "Enable real-time speech transcription when microphone capture is active.",
-                    checked = audioInspection,
-                    onCheckedChange = { coroutineScope.launch { settingsRepository.setAudioInspectionEnabled(it) } }
-                )
-            }
+        Column {
+            Text(
+                text = "Settings",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.textPrimary
+            )
+            Text(
+                text = "BRIO - Confidence in every conversation",
+                fontSize = 11.sp,
+                color = palette.textSecondary
+            )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // AI Model Registry & Graceful Degradation Card
-        Card(
+        // Appearance / OLED Dark Mode Selector
+        LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurface),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+            cornerRadius = 22.dp,
+            accentTint = palette.purpleAccent,
+            contentPadding = PaddingValues(16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "AI MODEL REGISTRY & RUNTIME STATUS",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = VioletLight
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                models.forEach { model ->
-                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = model.displayName,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            val statusColor = when (model.status) {
-                                ModelStatus.ACTIVE -> RiskLowGreen
-                                ModelStatus.FALLBACK_ACTIVE -> VioletLight
-                                else -> TextTertiary
-                            }
-                            Text(
-                                text = model.status.name,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = statusColor
-                            )
-                        }
+            MinimalSectionLabel(text = "Liquid Glass Appearance", accent = palette.purpleAccent)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Dark mode renders in true OLED Black with translucent glass refraction.",
+                fontSize = 12.sp,
+                color = palette.textSecondary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    val selected = themeMode == mode
+                    val pillAccent = when (mode) {
+                        ThemeMode.SYSTEM -> palette.skyBlueAccent
+                        ThemeMode.OLED_DARK -> palette.purpleAccent
+                        ThemeMode.LIGHT -> palette.pinkAccent
+                    }
+                    LiquidGlassPill(
+                        accent = pillAccent,
+                        filled = selected,
+                        onClick = {
+                            coroutineScope.launch { settingsRepository.setThemeMode(mode) }
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp)
+                    ) {
                         Text(
-                            text = "${model.taskType} • ${model.runtime}",
+                            text = mode.label,
                             fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                        Text(
-                            text = "Fallback: ${model.fallbackStrategy}",
-                            fontSize = 11.sp,
-                            color = CyanAccent
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) pillAccent else palette.textSecondary
                         )
                     }
-                    HorizontalDivider(color = NavyBorder, modifier = Modifier.padding(vertical = 6.dp))
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Privacy Policy & Security Guarantee
-        Card(
+        // Privacy & Sensitivity Controls Card
+        LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = NavySurfaceElevated),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NavyBorder)
+            cornerRadius = 22.dp,
+            accentTint = palette.skyBlueAccent,
+            contentPadding = PaddingValues(16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            MinimalSectionLabel(text = "Privacy & Protection", accent = palette.skyBlueAccent)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            SettingToggleRow(
+                title = "Strict Local-Only Processing",
+                subtitle = "Keep all transcription and scam reasoning strictly on this device.",
+                checked = localOnly,
+                onCheckedChange = { coroutineScope.launch { settingsRepository.setLocalOnlyProcessing(it) } }
+            )
+
+            HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 12.dp))
+
+            SettingToggleRow(
+                title = "Retain Call Logs Locally",
+                subtitle = "Save analyzed call risk scores and signals in local Room storage.",
+                checked = historyRetention,
+                onCheckedChange = { coroutineScope.launch { settingsRepository.setHistoryRetentionEnabled(it) } }
+            )
+
+            HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 12.dp))
+
+            SettingToggleRow(
+                title = "High-Priority Threat Alerts",
+                subtitle = "Notify immediately when call risk crosses your threshold.",
+                checked = notifications,
+                onCheckedChange = { coroutineScope.launch { settingsRepository.setNotificationsEnabled(it) } }
+            )
+
+            HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 12.dp))
+
+            SettingToggleRow(
+                title = "Speech-To-Text Inspection",
+                subtitle = "Enable live transcription when microphone listening starts.",
+                checked = audioInspection,
+                onCheckedChange = { coroutineScope.launch { settingsRepository.setAudioInspectionEnabled(it) } }
+            )
+
+            HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "SECURITY GUARANTEE & OS COMPLIANCE",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = RiskLowGreen
+                    text = "Alert Threshold",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "MAYA operates strictly within Google Play and Android security policies. It will never intercept cellular call audio without platform authorization, never send raw audio to external cloud servers by default, and never allow AI models to override safety policies or disclose credentials.",
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = TextSecondary
-                )
+                LiquidGlassPill(
+                    accent = palette.pinkAccent,
+                    filled = true,
+                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "$sensitivityThreshold / 100",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.pinkAccent
+                    )
+                }
             }
+            Slider(
+                value = sensitivityThreshold.toFloat(),
+                onValueChange = { value ->
+                    coroutineScope.launch {
+                        settingsRepository.setSensitivityThreshold((value / 5f).roundToInt() * 5)
+                    }
+                },
+                valueRange = 30f..85f,
+                colors = SliderDefaults.colors(
+                    thumbColor = palette.pinkAccent,
+                    activeTrackColor = palette.purpleAccent,
+                    inactiveTrackColor = palette.divider
+                )
+            )
+            Text(
+                text = "Notifications trigger when risk score reaches $sensitivityThreshold or higher.",
+                fontSize = 11.sp,
+                color = palette.textTertiary
+            )
+        }
+
+        // AI Model Registry Card
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 22.dp,
+            accentTint = palette.oliveAccent,
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            MinimalSectionLabel(text = "AI Engine Registry", accent = palette.oliveAccent)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            models.forEachIndexed { idx, model ->
+                val statusColor = when (model.status) {
+                    ModelStatus.ACTIVE -> palette.oliveAccent
+                    ModelStatus.FALLBACK_ACTIVE -> palette.skyBlueAccent
+                    else -> palette.pinkAccent
+                }
+
+                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = model.displayName,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary
+                        )
+                        LiquidGlassPill(
+                            accent = statusColor,
+                            filled = true,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = model.status.name.replace("_", " "),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = statusColor
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${model.taskType} • ${model.runtime}",
+                        fontSize = 11.sp,
+                        color = palette.textSecondary
+                    )
+                    Text(
+                        text = model.fallbackStrategy,
+                        fontSize = 11.sp,
+                        color = palette.skyBlueAccent
+                    )
+                }
+
+                if (idx < models.lastIndex) {
+                    HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 6.dp))
+                }
+            }
+        }
+
+        // Privacy & Compliance Card
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 20.dp,
+            elevated = true,
+            accentTint = palette.oliveAccent,
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            MinimalSectionLabel(text = "Security Guarantee", accent = palette.oliveAccent)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "BRIO complies strictly with Android platform privacy rules. It never captures cellular call audio silently, never uploads raw audio to external servers by default, and never lets AI models override deterministic credential shields.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = palette.textSecondary
+            )
         }
     }
 }
@@ -202,6 +290,7 @@ private fun SettingToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val palette = LocalBrioPalette.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -212,12 +301,14 @@ private fun SettingToggleRow(
                 text = title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = palette.textPrimary
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
-                color = TextSecondary
+                lineHeight = 15.sp,
+                color = palette.textSecondary
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -225,8 +316,10 @@ private fun SettingToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = CyanAccent,
-                checkedTrackColor = VioletAccent
+                checkedThumbColor = palette.skyBlueAccent,
+                checkedTrackColor = palette.purpleAccent.copy(alpha = 0.65f),
+                uncheckedThumbColor = palette.textTertiary,
+                uncheckedTrackColor = palette.inputSurface
             )
         )
     }

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Monochrome White Shield Crest for Status Bar Notifications -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2 L4,5.2 V11.1 C4,16.1 7.4,20.7 12,22 C16.6,20.7 20,16.1 20,11.1 V5.2 L12,2 Z M12.8,16.8 H9.2 V7.2 H12.6 C14.4,7.2 15.6,8.2 15.6,9.7 C15.6,10.7 15.0,11.4 14.1,11.8 C15.3,12.1 16.0,13.0 16.0,14.2 C16.0,15.8 14.7,16.8 12.8,16.8 Z M11.0,8.8 V11.2 H12.4 C13.2,11.2 13.7,10.7 13.7,10.0 C13.7,9.2 13.2,8.8 12.4,8.8 H11.0 Z M11.0,12.7 V15.2 H12.6 C13.5,15.2 14.1,14.7 14.1,13.9 C14.1,13.2 13.5,12.7 12.6,12.7 H11.0 Z" />
+</vector>

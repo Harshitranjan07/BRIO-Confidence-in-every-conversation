@@ -89,4 +89,33 @@ class ContinuousFeedbackLoopTest {
         assertTrue(state.securityPolicy.recommendEndCall)
         assertTrue(state.securityPolicy.restrictedActions.contains("NEVER_DISCLOSE_OTP"))
     }
+
+    @Test
+    fun testPartialTranscriptReplacesInPlaceAndTakeoverToggles() = runBlocking {
+        stateStore.reduce(
+            SessionEvent.CallStarted("sess_partial", OperationMode.MICROPHONE_TEST, CallerInfo())
+        )
+
+        stateStore.reduce(
+            SessionEvent.TranscriptChunkReceived(
+                TranscriptEvent(id = "partial_1", speaker = Speaker.CALLER, text = "Please share", isFinal = false)
+            )
+        )
+        stateStore.reduce(
+            SessionEvent.TranscriptChunkReceived(
+                TranscriptEvent(id = "partial_2", speaker = Speaker.CALLER, text = "Please share OTP", isFinal = true)
+            )
+        )
+
+        val transcripts = stateStore.state.value.transcriptEvents
+        assertEquals(1, transcripts.size)
+        assertEquals("Please share OTP", transcripts.first().text)
+        assertTrue(transcripts.first().isFinal)
+
+        stateStore.reduce(SessionEvent.UserIntervened("USER_TOOK_OVER"))
+        assertTrue(stateStore.state.value.isUserIntervened)
+
+        stateStore.reduce(SessionEvent.UserIntervened("DISMISS_TAKEOVER"))
+        assertFalse(stateStore.state.value.isUserIntervened)
+    }
 }

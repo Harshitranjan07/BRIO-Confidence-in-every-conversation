@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.maya.callguardian.domain.models.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -20,6 +22,7 @@ class SettingsRepository(private val context: Context) {
         val KEY_NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val KEY_AUDIO_INSPECTION_ENABLED = booleanPreferencesKey("audio_inspection_enabled")
         val KEY_SENSITIVITY_THRESHOLD = intPreferencesKey("scam_sensitivity_threshold")
+        val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val isLocalOnlyProcessing: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -42,6 +45,15 @@ class SettingsRepository(private val context: Context) {
         preferences[KEY_SENSITIVITY_THRESHOLD] ?: 60
     }
 
+    val themeMode: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
+        val raw = preferences[KEY_THEME_MODE] ?: ThemeMode.SYSTEM.name
+        try {
+            ThemeMode.valueOf(raw)
+        } catch (_: IllegalArgumentException) {
+            ThemeMode.SYSTEM
+        }
+    }
+
     suspend fun setLocalOnlyProcessing(enabled: Boolean) {
         context.dataStore.edit { it[KEY_LOCAL_ONLY_PROCESSING] = enabled }
     }
@@ -60,5 +72,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setSensitivityThreshold(threshold: Int) {
         context.dataStore.edit { it[KEY_SENSITIVITY_THRESHOLD] = threshold }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
 }

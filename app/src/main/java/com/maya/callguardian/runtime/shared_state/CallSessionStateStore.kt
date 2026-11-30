@@ -85,7 +85,16 @@ class CallSessionStateStore(
             }
 
             is SessionEvent.TranscriptChunkReceived -> {
-                val updatedTranscripts = current.transcriptEvents + event.transcript
+                val currentList = current.transcriptEvents
+                val updatedTranscripts = if (
+                    currentList.isNotEmpty() &&
+                    !currentList.last().isFinal &&
+                    currentList.last().speaker == event.transcript.speaker
+                ) {
+                    currentList.dropLast(1) + event.transcript.copy(id = currentList.last().id)
+                } else {
+                    currentList + event.transcript
+                }
                 current.copy(transcriptEvents = updatedTranscripts)
             }
 
@@ -177,7 +186,8 @@ class CallSessionStateStore(
             }
 
             is SessionEvent.UserIntervened -> {
-                current.copy(isUserIntervened = true)
+                val intervened = event.action != "DISMISS_TAKEOVER"
+                current.copy(isUserIntervened = intervened)
             }
 
             is SessionEvent.ResetSession -> {

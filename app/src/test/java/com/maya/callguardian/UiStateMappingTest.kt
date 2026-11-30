@@ -47,4 +47,9 @@ class UiStateMappingTest {
         assertEquals("Please share the OTP", event.text)
         assertTrue(event.isFinal)
     }
+
+    @Test
+    fun testThemeModeLabels() {
+        assertEquals(listOf("Auto", "OLED Black", "Light Glass"), ThemeMode.entries.map { it.label })
+    }
 }
