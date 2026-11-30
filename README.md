@@ -6,6 +6,7 @@
   ### *Confidence in every conversation.*
   **On-Device Real-Time Call Intelligence & Social Engineering Defense for Android**
 
+  [![Live Web Demo](https://img.shields.io/badge/Live_Web_Demo-Explore_Online-6366F1?style=for-the-badge&logo=googlechrome&logoColor=white)](https://harshitranjan07.github.io/BRIO-Confidence-in-every-conversation/)
   [![Release APK](https://img.shields.io/badge/Download_APK-BRIO--v1.0.0.apk-00F5D4?style=for-the-badge&logo=android&logoColor=black)](BRIO-v1.0.0.apk)
   [![Platform](https://img.shields.io/badge/Platform-Android_8.0+_(API_26+)-3DDC84?style=flat-square&logo=android)](https://android.com)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin)](https://kotlinlang.org)

@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BRIO — Confidence in every conversation | On-Device Call Intelligence & Anti-Scam Shield</title>
+  <meta name="description" content="On-Device Real-Time Call Intelligence & Social Engineering Defense for Android. Detect digital arrest scams, fake KYC, and OTP theft in real time.">
+  <link rel="icon" type="image/png" href="app/src/main/res/drawable-nodpi/brio_brand_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-surface: #07090E;
+      --bg-card: rgba(14, 18, 27, 0.65);
+      --bg-card-hover: rgba(22, 28, 42, 0.75);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --border-highlight: rgba(0, 245, 212, 0.35);
+      --text-primary: #FFFFFF;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent-purple: #8A2BE2;
+      --accent-pink: #FF2A85;
+      --accent-olive: #2ECC71;
+      --accent-skyblue: #00F5D4;
+      --accent-navy: #0F172A;
+      --glass-glow: radial-gradient(circle at 50% 0%, rgba(138, 43, 226, 0.18), transparent 70%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient background caustic glows */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.35;
+      animation: float 18s ease-in-out infinite alternate;
+    }
+    .orb-purple {
+      top: -100px;
+      left: -100px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--accent-purple), transparent 70%);
+    }
+    .orb-cyan {
+      top: 20%;
+      right: -150px;
+      width: 550px;
+      height: 550px;
+      background: radial-gradient(circle, var(--accent-skyblue), transparent 70%);
+      animation-delay: -5s;
+    }
+    .orb-pink {
+      bottom: 10%;
+      left: 15%;
+      width: 450px;
+      height: 450px;
+      background: radial-gradient(circle, var(--accent-pink), transparent 70%);
+      animation-delay: -9s;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(40px) scale(1.08); }
+      100% { transform: translateY(-30px) scale(0.95); }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Glass Navbar */
+    header {
+      position: sticky;
+      top: 16px;
+      z-index: 50;
+      margin-bottom: 32px;
+    }
+    .navbar {
+      background: rgba(10, 14, 22, 0.72);
+      backdrop-filter: blur(28px) saturate(210%);
+      -webkit-backdrop-filter: blur(28px) saturate(210%);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 245, 212, 0.25);
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
+      background: linear-gradient(135deg, #FFFFFF 40%, var(--accent-skyblue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover {
+      color: #fff;
+    }
+    .btn-download-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--accent-skyblue) 0%, #00B4D8 100%);
+      color: #000;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 8px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(0, 245, 212, 0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-download-sm:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 6px 20px rgba(0, 245, 212, 0.5);
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 60px 0 70px;
+    }
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 50px;
+      background: rgba(0, 245, 212, 0.08);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-skyblue);
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(0, 245, 212, 0.15);
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-skyblue);
+      box-shadow: 0 0 10px var(--accent-skyblue);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 20px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #FFFFFF 20%, #E2E8F0 50%, var(--accent-skyblue) 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      color: var(--text-secondary);
+      max-width: 720px;
+      margin: 0 auto 36px;
+      font-weight: 400;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #00F5D4 0%, #00B4D8 100%);
+      color: #000;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 14px 28px;
+      border-radius: 14px;
+      text-decoration: none;
+      box-shadow: 0 8px 26px rgba(0, 245, 212, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 34px rgba(0, 245, 212, 0.55);
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 14px 26px;
+      border-radius: 14px;
+      text-decoration: none;
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(16px);
+      transition: all 0.25s;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+    .tech-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .tech-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 100px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tech-pill strong {
+      color: #fff;
+    }
+
+    /* Live Interactive Simulator */
+    .simulator-section {
+      padding: 40px 0 80px;
+    }
+    .section-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .section-header h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .section-header p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    .sim-container {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 28px;
+      background: rgba(10, 14, 23, 0.75);
+      border: 1px solid var(--border-glass);
+      border-radius: 28px;
+      padding: 32px;
+      backdrop-filter: blur(40px) saturate(220%);
+      -webkit-backdrop-filter: blur(40px) saturate(220%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    /* Left controls */
+    .sim-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .scenario-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 16px 20px;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .scenario-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .scenario-btn.active {
+      background: rgba(0, 245, 212, 0.08);
+      border-color: var(--accent-skyblue);
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.18), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .scenario-btn.active.scam {
+      background: rgba(255, 42, 133, 0.08);
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.18);
+    }
+    .scenario-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .scenario-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .scenario-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tag-danger { background: rgba(255, 42, 133, 0.2); color: var(--accent-pink); }
+    .tag-warning { background: rgba(138, 43, 226, 0.2); color: #B197FC; }
+    .tag-safe { background: rgba(46, 204, 113, 0.2); color: var(--accent-olive); }
+    .scenario-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Right simulator phone mockup */
+    .sim-hud {
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.9), 0 12px 30px rgba(0,0,0,0.7);
+      position: relative;
+      overflow: hidden;
+    }
+    .hud-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 14px;
+    }
+    .hud-caller {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .caller-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      background: linear-gradient(135deg, #1E293B, #0F172A);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .caller-info h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .caller-info p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .call-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-skyblue);
+    }
+
+    /* Threat Gauge Card */
+    .threat-meter-card {
+      background: rgba(18, 22, 34, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 18px;
+      position: relative;
+    }
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .meter-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+    .meter-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-pink);
+      transition: color 0.3s;
+    }
+    .meter-bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .meter-bar-fill {
+      height: 100%;
+      width: 94%;
+      background: linear-gradient(90deg, #8A2BE2, #FF2A85);
+      border-radius: 10px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), background 0.6s;
+    }
+
+    .tactics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tactic-chip {
+      background: rgba(255, 42, 133, 0.12);
+      border: 1px solid rgba(255, 42, 133, 0.3);
+      color: var(--accent-pink);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Live transcript streaming terminal */
+    .transcript-box {
+      background: rgba(5, 7, 12, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      min-height: 110px;
+      max-height: 140px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .transcript-line {
+      margin-bottom: 6px;
+    }
+    .t-speaker {
+      color: var(--accent-skyblue);
+      font-weight: 600;
+    }
+    .t-flagged {
+      color: #FF5A9E;
+      background: rgba(255, 42, 133, 0.15);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .countermeasure-box {
+      background: rgba(255, 42, 133, 0.08);
+      border: 1px solid rgba(255, 42, 133, 0.3);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .countermeasure-text h5 {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .countermeasure-text p {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+    .btn-hangup {
+      background: var(--accent-pink);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 42, 133, 0.4);
+    }
+
+    /* Grid Feature Highlights */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin: 60px 0;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 22px;
+      padding: 28px;
+      backdrop-filter: blur(24px);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .feature-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    }
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+    }
+    .icon-pink { background: rgba(255, 42, 133, 0.14); color: var(--accent-pink); border: 1px solid rgba(255, 42, 133, 0.3); }
+    .icon-cyan { background: rgba(0, 245, 212, 0.14); color: var(--accent-skyblue); border: 1px solid rgba(0, 245, 212, 0.3); }
+    .icon-purple { background: rgba(138, 43, 226, 0.14); color: #B197FC; border: 1px solid rgba(138, 43, 226, 0.3); }
+    .icon-olive { background: rgba(46, 204, 113, 0.14); color: var(--accent-olive); border: 1px solid rgba(46, 204, 113, 0.3); }
+
+    .feature-card h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    /* Download Banner */
+    .download-cta {
+      background: linear-gradient(145deg, rgba(14, 20, 32, 0.9) 0%, rgba(5, 7, 12, 0.95) 100%);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      border-radius: 28px;
+      padding: 48px 36px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 245, 212, 0.15), inset 0 1px 0 rgba(255,255,255,0.2);
+      margin: 40px 0 80px;
+      position: relative;
+      overflow: hidden;
+    }
+    .download-cta h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .download-cta p {
+      color: var(--text-secondary);
+      max-width: 580px;
+      margin: 0 auto 30px;
+      font-size: 1rem;
+    }
+    .apk-meta {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-glass);
+      padding: 32px 0 48px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a {
+      color: var(--accent-skyblue);
+      text-decoration: none;
+    }
+
+    @media (max-width: 860px) {
+      .sim-container {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow">
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-pink"></div>
+  </div>
+
+  <div class="container">
+    <!-- Navbar -->
+    <header>
+      <nav class="navbar">
+        <a href="#" class="brand">
+          <img src="app/src/main/res/drawable-nodpi/brio_brand_logo.png" alt="BRIO Shield">
+          <span class="brand-title">BRIO</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="#simulator">Live Simulator</a></li>
+          <li><a href="#features">Threat Defenses</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#download">Download APK</a></li>
+          <li><a href="https://github.com/Harshitranjan07/BRIO-Confidence-in-every-conversation" target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
+        <a href="BRIO-v1.0.0.apk" class="btn-download-sm" download>
+          <span>Download APK</span>
+          <span style="font-size: 0.72rem; opacity: 0.8;">2.0MB</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge-live">
+        <span class="badge-dot"></span>
+        <span>BRIO v1.0.0 · Production Signed Release</span>
+      </div>
+      <h1>
+        Confidence in every <br>
+        <span class="gradient-text">conversation.</span>
+      </h1>
+      <p>
+        On-Device Real-Time Call Intelligence &amp; Social Engineering Defense for Android.
+        Detect digital arrest intimidation, counterfeit KYC, and OTP theft before you speak.
+      </p>
+
+      <div class="hero-actions">
+        <a href="BRIO-v1.0.0.apk" class="btn-primary" download>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Download BRIO APK (v1.0.0)</span>
+        </a>
+        <a href="#simulator" class="btn-secondary">
+          <span>Test Live Simulator</span>
+          <span>→</span>
+        </a>
+      </div>
+
+      <div class="tech-pill-strip">
+        <span class="tech-pill">📱 Platform: <strong>Android 8.0+ (API 26+)</strong></span>
+        <span class="tech-pill">⚡ Engine: <strong>Multi-Agent Arbitration</strong></span>
+        <span class="tech-pill">🔒 Privacy: <strong>100% On-Device / Zero Cloud</strong></span>
+        <span class="tech-pill">✅ Tests: <strong>31/31 Passed (100%)</strong></span>
+      </div>
+    </section>
+
+    <!-- Live Interactive Simulator Section -->
+    <section class="simulator-section" id="simulator">
+      <div class="section-header">
+        <h2>Interactive Call Guardian Simulator</h2>
+        <p>Experience how BRIO inspects conversational trajectory in real time and raises live countermeasures.</p>
+      </div>
+
+      <div class="sim-container">
+        <!-- Scenario Selector -->
+        <div class="sim-controls">
+          <p style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.08em;">Select Call Scenario:</p>
+
+          <button class="scenario-btn active scam" onclick="switchScenario('digital_arrest')">
+            <div class="scenario-header">
+              <span class="scenario-title">👮 Digital Arrest Scam</span>
+              <span class="scenario-tag tag-danger">Critical Risk</span>
+            </div>
+            <p class="scenario-desc">Simulated narcotics police / CBI warrant claim commanding isolation.</p>
+          </button>
+
+          <button class="scenario-btn" onclick="switchScenario('fake_kyc')">
+            <div class="scenario-header">
+              <span class="scenario-title">🏦 Fake Bank KYC Freeze</span>
+              <span class="scenario-tag tag-danger">Critical Risk</span>
+            </div>
+            <p class="scenario-desc">Immediate account block threat demanding biometric / OTP bypass.</p>
+          </button>
+
+          <button class="scenario-btn" onclick="switchScenario('remote_access')">
+            <div class="scenario-header">
+              <span class="scenario-title">📲 Remote Screen Hijacking</span>
+              <span class="scenario-tag tag-warning">High Risk</span>
+            </div>
+            <p class="scenario-desc">Caller requests AnyDesk / TeamViewer install for "verification".</p>
+          </button>
+
+          <button class="scenario-btn" onclick="switchScenario('safe_call')">
+            <div class="scenario-header">
+              <span class="scenario-title">🌿 Safe Contact Call</span>
+              <span class="scenario-tag tag-safe">Safe (0%)</span>
+            </div>
+            <p class="scenario-desc">Casual friendly conversation with verified contact guarantee.</p>
+          </button>
+        </div>
+
+        <!-- Simulator HUD Screen -->
+        <div class="sim-hud">
+          <div class="hud-topbar">
+            <div class="hud-caller">
+              <div class="caller-avatar" id="simAvatar">🚨</div>
+              <div class="caller-info">
+                <h4 id="simCallerName">+91 98110-XXXXX</h4>
+                <p id="simCallerSubtitle">Unknown Caller · Flagged Pattern</p>
+              </div>
+            </div>
+            <div class="call-status">
+              <span class="badge-dot" style="background: var(--accent-pink);"></span>
+              <span id="simCallState">ACTIVE GUARDIAN HUD</span>
+            </div>
+          </div>
+
+          <!-- Risk Meter -->
+          <div class="threat-meter-card">
+            <div class="meter-header">
+              <span class="meter-label">Dynamic Threat Risk</span>
+              <span class="meter-val" id="simRiskVal">94%</span>
+            </div>
+            <div class="meter-bar-track">
+              <div class="meter-bar-fill" id="simRiskBar" style="width: 94%;"></div>
+            </div>
+            <div class="tactics-strip" id="simTactics">
+              <span class="tactic-chip">⚠️ Authority Impersonation</span>
+              <span class="tactic-chip">⚠️ Urgency Spike</span>
+              <span class="tactic-chip">⚠️ Isolation Pressure</span>
+            </div>
+          </div>
+
+          <!-- Live Transcript Terminal -->
+          <div class="transcript-box" id="simTranscript">
+            <div class="transcript-line"><span class="t-speaker">Caller:</span> This is Inspector Sharma from Central Cyber Bureau Mumbai.</div>
+            <div class="transcript-line"><span class="t-speaker">Caller:</span> An illegal consignment registered under your Aadhaar was seized.</div>
+            <div class="transcript-line"><span class="t-speaker">Caller:</span> <span class="t-flagged">Do not disconnect this call or local police will reach your location in 15 minutes!</span></div>
+          </div>
+
+          <!-- Countermeasure Alert -->
+          <div class="countermeasure-box" id="simActionBox">
+            <div class="countermeasure-text">
+              <h5 id="simActionTitle">🚨 High-Severity Coercion Detected</h5>
+              <p id="simActionDesc">Police &amp; CBI never issue digital arrest warrants over voice calls.</p>
+            </div>
+            <button class="btn-hangup" onclick="alert('Action Triggered: Emergency disconnect and scam reported to local database.')">End Call</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Threat Defenses -->
+    <section class="features-section" id="features">
+      <div class="section-header">
+        <h2>Enterprise Threat Defenses</h2>
+        <p>Engineered to neutralize modern conversational exploitation vectors.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon icon-pink">👮</div>
+          <h3>Digital Arrest Interceptor</h3>
+          <p>Flags coercive scripts simulating judicial proceedings, police custody, or money laundering investigations designed to isolate victims.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon icon-cyan">🔑</div>
+          <h3>OTP &amp; Credential Shield</h3>
+          <p>Detects immediate urgency spikes urging users to read out SMS one-time codes, banking passwords, or card CVVs.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon icon-purple">🏦</div>
+          <h3>Fake KYC &amp; Bank Freeze Defense</h3>
+          <p>Dissects false panic triggers claiming imminent SIM cancellation, utility shutoff, or bank account freezes.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon icon-olive">📲</div>
+          <h3>Remote Screen-Share Warning</h3>
+          <p>Warns against prompts to install AnyDesk, TeamViewer, or QuickSupport during an incoming unsolicited call.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon icon-cyan">🔒</div>
+          <h3>100% On-Device Privacy Boundary</h3>
+          <p>Zero audio recordings or transcript tokens ever leave device RAM. No telemetry leaks, no third-party cloud brokers.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon icon-pink">⚡</div>
+          <h3>60fps Low-End Optimization</h3>
+          <p>Built with lightweight Compose transitions, cached shaders, and zero GPU bottlenecks for budget Android 12+ devices.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download CTA Banner -->
+    <section class="download-cta" id="download">
+      <h2>Install BRIO on Your Device</h2>
+      <p>Direct standalone release build. Pre-optimized with R8 compiler and cryptographically signed.</p>
+      <a href="BRIO-v1.0.0.apk" class="btn-primary" style="font-size: 1.1rem; padding: 16px 36px;" download>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Download BRIO-v1.0.0.apk</span>
+      </a>
+      <div class="apk-meta">
+        <span>File: <strong>BRIO-v1.0.0.apk</strong></span>
+        <span>Size: <strong>~2.0 MB</strong></span>
+        <span>Min API: <strong>Android 8.0 (API 26)</strong></span>
+        <span>Target: <strong>Android 15 (API 35)</strong></span>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p>BRIO — Confidence in every conversation. Created by <a href="https://github.com/Harshitranjan07" target="_blank" rel="noopener">Harshit Ranjan</a>.</p>
+      <p style="margin-top: 8px;">Explore source code on <a href="https://github.com/Harshitranjan07/BRIO-Confidence-in-every-conversation" target="_blank" rel="noopener">GitHub</a>.</p>
+    </footer>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      digital_arrest: {
+        avatar: '🚨',
+        caller: '+91 98110-XXXXX',
+        subtitle: 'Unknown Caller · Flagged Pattern',
+        risk: 94,
+        color: '#FF2A85',
+        tactics: ['⚠️ Authority Impersonation', '⚠️ Urgency Spike', '⚠️ Isolation Pressure'],
+        lines: [
+          { speaker: 'Caller', text: 'This is Inspector Sharma from Central Cyber Bureau Mumbai.' },
+          { speaker: 'Caller', text: 'An illegal consignment registered under your Aadhaar was seized.' },
+          { speaker: 'Caller', text: 'Do not disconnect this call or local police will reach your location in 15 minutes!', flagged: true }
+        ],
+        actionTitle: '🚨 High-Severity Coercion Detected',
+        actionDesc: 'Police & CBI never issue digital arrest warrants over voice calls.'
+      },
+      fake_kyc: {
+        avatar: '🏦',
+        caller: '+91 80492-XXXXX',
+        subtitle: 'Suspected Banking Spoof',
+        risk: 88,
+        color: '#FF2A85',
+        tactics: ['⚠️ False Account Suspension', '⚠️ OTP Soliciation', '⚠️ Artificial Panic'],
+        lines: [
+          { speaker: 'Caller', text: 'Good morning sir, this is HDFC Central Card Security division.' },
+          { speaker: 'Caller', text: 'Your debit card is permanently blocked due to missing Aadhaar biometric KYC.' },
+          { speaker: 'Caller', text: 'I have generated a verification token. Please tell me the 6-digit OTP right now to unlock it.', flagged: true }
+        ],
+        actionTitle: '🚨 Urgent Credential Soliciation Flagged',
+        actionDesc: 'Banks never ask for OTPs or debit card PINs over voice calls.'
+      },
+      remote_access: {
+        avatar: '📲',
+        caller: '+91 70123-XXXXX',
+        subtitle: 'Third-Party Remote Tool Push',
+        risk: 76,
+        color: '#8A2BE2',
+        tactics: ['⚠️ Screen-Share Request', '⚠️ Refund Deception'],
+        lines: [
+          { speaker: 'Caller', text: 'Sir your electricity bill payment was deducted twice.' },
+          { speaker: 'Caller', text: 'To process instant refund to your bank account, please open Play Store.' },
+          { speaker: 'Caller', text: 'Search for AnyDesk or QuickSupport and read out the 9-digit code displayed.', flagged: true }
+        ],
+        actionTitle: '⚠️ Screen-Sharing Exploit Detected',
+        actionDesc: 'Never install AnyDesk or TeamViewer at the request of an unknown caller.'
+      },
+      safe_call: {
+        avatar: '👤',
+        caller: 'Mom (Saved Contact)',
+        subtitle: 'Verified Safe Contact Guarantee',
+        risk: 0,
+        color: '#2ECC71',
+        tactics: ['✅ Known Contact', '✅ No Coercion Cues', '✅ Safe Trajectory'],
+        lines: [
+          { speaker: 'Mom', text: 'Hey, are we still meeting for lunch at 1 PM today?' },
+          { speaker: 'Mom', text: 'Let me know whenever you finish your meeting, no rush.' }
+        ],
+        actionTitle: '✅ Verified Safe Trajectory',
+        actionDesc: 'No psychological coercion or financial pressure detected.'
+      }
+    };
+
+    function switchScenario(key) {
+      const s = SCENARIOS[key];
+      if (!s) return;
+
+      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active', 'scam'));
+      event.currentTarget.classList.add('active');
+      if (s.risk > 50) event.currentTarget.classList.add('scam');
+
+      document.getElementById('simAvatar').textContent = s.avatar;
+      document.getElementById('simCallerName').textContent = s.caller;
+      document.getElementById('simCallerSubtitle').textContent = s.subtitle;
+
+      const riskVal = document.getElementById('simRiskVal');
+      const riskBar = document.getElementById('simRiskBar');
+      riskVal.textContent = s.risk + '%';
+      riskVal.style.color = s.color;
+      riskBar.style.width = s.risk + '%';
+      riskBar.style.background = s.risk === 0 ? '#2ECC71' : `linear-gradient(90deg, #8A2BE2, ${s.color})`;
+
+      const tacticsContainer = document.getElementById('simTactics');
+      tacticsContainer.innerHTML = '';
+      s.tactics.forEach(t => {
+        const chip = document.createElement('span');
+        chip.className = 'tactic-chip';
+        chip.textContent = t;
+        if (s.risk === 0) {
+          chip.style.color = '#2ECC71';
+          chip.style.borderColor = 'rgba(46, 204, 113, 0.3)';
+          chip.style.background = 'rgba(46, 204, 113, 0.12)';
+        }
+        tacticsContainer.appendChild(chip);
+      });
+
+      const trans = document.getElementById('simTranscript');
+      trans.innerHTML = '';
+      s.lines.forEach(l => {
+        const row = document.createElement('div');
+        row.className = 'transcript-line';
+        if (l.flagged) {
+          row.innerHTML = `<span class="t-speaker">${l.speaker}:</span> <span class="t-flagged">${l.text}</span>`;
+        } else {
+          row.innerHTML = `<span class="t-speaker">${l.speaker}:</span> ${l.text}`;
+        }
+        trans.appendChild(row);
+      });
+
+      document.getElementById('simActionTitle').textContent = s.actionTitle;
+      document.getElementById('simActionDesc').textContent = s.actionDesc;
+    }
+  </script>
+</body>
+</html>
